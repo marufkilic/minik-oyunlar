@@ -805,6 +805,7 @@ $('recList').addEventListener('click',async e=>{const b=e.target.closest('button
   else if(b.dataset.a==='del'&&confirm('Bu kayıt silinsin mi?')){await DB.del(t);delete CLIPS[t];renderRec()}});
 
 fitFx();
+if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
 </body>
 </html>
