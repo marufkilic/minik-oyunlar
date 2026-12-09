@@ -26,8 +26,17 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit}
 svg{display:block}
 
 /* ana ekran */
-#home{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;gap:5vmin;flex-wrap:wrap;padding:5vmin}
-.tile{width:min(40vmax,42vmin*1.1,380px);aspect-ratio:1;min-width:180px;border-radius:44px;background:#fff;box-shadow:0 14px 0 rgba(42,37,80,.15),0 18px 40px rgba(42,37,80,.18);padding:22px;transition:transform .15s}
+body.colors{background:linear-gradient(#ffe3ee,#fff4c9)}
+body.sounds{background:linear-gradient(#d4f5e2,#fff6d6)}
+#home{position:fixed;inset:0;display:grid;grid-template-columns:repeat(2,auto);place-content:center;gap:4vmin;padding:4vmin}
+.tile{width:min(38vmin,44vw,300px);aspect-ratio:1;min-width:140px;border-radius:40px;background:#fff;box-shadow:0 12px 0 rgba(42,37,80,.15),0 16px 36px rgba(42,37,80,.18);padding:16px;transition:transform .15s}
+.tile.t3{animation:float 3s ease-in-out .75s infinite}
+.tile.t4{animation:float 3s ease-in-out 2.25s infinite}
+.atile{position:absolute;padding:0;border-radius:30px;overflow:hidden;background:#fff;box-shadow:0 0 0 8px #fff,0 14px 30px rgba(42,37,80,.22);transition:transform .15s}
+.atile svg{width:100%;height:100%}
+.atile:active{transform:scale(.96)}
+.atile.wig{animation:wiggle .5s 2}
+.atile.right{animation:boardhop .6s 2;box-shadow:0 0 0 8px #fff,0 0 0 16px #ffcf4a,0 14px 30px rgba(42,37,80,.22)}
 .tile:active{transform:scale(.95)}
 .tile svg{width:100%;height:100%;border-radius:28px;overflow:hidden}
 .tile.t1{animation:float 3s ease-in-out infinite}
@@ -106,6 +115,8 @@ svg{display:block}
 <section id="home" aria-label="Oyun seç">
   <button class="tile t1" id="goShapes" aria-label="Şekil kutusu"></button>
   <button class="tile t2" id="goPuzzle" aria-label="Hayvan yapbozu"></button>
+  <button class="tile t3" id="goColors" aria-label="Renkler"></button>
+  <button class="tile t4" id="goSounds" aria-label="Hayvan sesleri"></button>
   <button class="hold" id="gear" aria-label="Ebeveyn ayarları (basılı tutun)">
     <svg class="ring" viewBox="0 0 76 76"><circle cx="38" cy="38" r="34"/></svg>
     <svg class="face" viewBox="0 0 24 24"><path fill="#2a2550" d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1L15 3.5h-4L10.6 6a7 7 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7 7 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
@@ -133,7 +144,7 @@ svg{display:block}
     <button class="pbtn" id="voiceTry">Sesi dene</button>
     <ul>
       <li>Oyundan çıkmak için sol üstteki <b>ev</b> düğmesine 1,5 saniye basılı tutun.</li>
-      <li>Her oyun 5 tur sürer, sonra balon şenliği olur ve diğer oyuna geçilir.</li>
+      <li>Dört oyun var: şekil kutusu, hayvan yapbozu, renkler ve hayvan sesleri. Her oyun 5 tur sürer, sonra balon şenliği olur ve sıradaki oyuna geçilir.</li>
       <li>Bu yaşta kısa oturumlar en iyisi: 10–15 dakika, yanında siz olun ve hayvanların seslerini birlikte taklit edin.</li>
     </ul>
     <button class="pbtn gray" id="panelClose">Kapat</button>
@@ -292,7 +303,52 @@ const ANIMALS=[
    <path d="M143 146q7 7 14 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
   </g></g>`}
 ];
+const NAMES={kedi:['Kedi','Miyav, miyav!'],kopek:['Köpek','Hav, hav!'],ordek:['Ördek','Vak, vak!'],inek:['İnek','Möö!'],kuzu:['Kuzu','Meee!']};
+ANIMALS.forEach(a=>{[a.name,a.cry]=NAMES[a.k]});
 const PIECES=[2,2,3,3,4],CUT={2:[2,1],3:[3,1],4:[2,2]};
+
+/* ---------- renkler: meyveyi aynı renk sepete ---------- */
+const face=(x,y,s=1)=>`<circle cx="${x-8*s}" cy="${y}" r="${4.5*s}" fill="#2a2550"/><circle cx="${x+8*s}" cy="${y}" r="${4.5*s}" fill="#2a2550"/><circle cx="${x-6.5*s}" cy="${y-1.5*s}" r="${1.5*s}" fill="#fff"/><circle cx="${x+9.5*s}" cy="${y-1.5*s}" r="${1.5*s}" fill="#fff"/><path d="M${x-7*s} ${y+8*s}q${7*s} ${7*s} ${14*s} 0" fill="none" stroke="#2a2550" stroke-width="${3*s}" stroke-linecap="round"/>`;
+const shine='<ellipse cx="32" cy="38" rx="8" ry="5" fill="#fff" opacity=".45" transform="rotate(-30 32 38)"/>';
+const CL={
+  kirmizi:{c:'#ef3b3b',name:'Kırmızı elma',art:c=>`<path d="M56 18q14-9 22 2q-12 8-22-2z" fill="#38b000"/><path d="M50 28q1-12 7-17" stroke="#6b3f1d" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M50 28c-10-8-36-6-40 16-4 24 13 48 27 50 6 1 9-2 13-2s7 3 13 2c14-2 31-26 27-50-4-22-30-24-40-16z" fill="${c}"/>${shine}${face(50,58)}`},
+  sari:{c:'#ffd23f',name:'Sarı muz',art:c=>`<path d="M10 20C8 62 50 94 92 72c4-2 3-9-2-8C58 72 30 52 26 20c-1-6-15-6-16 0z" fill="${c}" stroke="#d9a400" stroke-width="2"/><path d="M14 14l2 8M89 68l6 3" stroke="#6b3f1d" stroke-width="5" stroke-linecap="round"/><path d="M22 34q6 22 26 32" stroke="#fff" stroke-width="4" opacity=".5" fill="none" stroke-linecap="round"/>`},
+  mavi:{c:'#3a86ff',name:'Mavi balık',art:c=>`<path d="M70 50L96 28V72Z" fill="${c}"/><ellipse cx="44" cy="50" rx="36" ry="26" fill="${c}"/><path d="M40 26q10-14 22-4" fill="${c}"/><path d="M54 38q8 12 0 24" stroke="#fff" stroke-width="3" opacity=".5" fill="none"/>${shine}<circle cx="28" cy="44" r="6" fill="#2a2550"/><circle cx="30" cy="42" r="2" fill="#fff"/><path d="M18 58q6 5 12 0" stroke="#2a2550" stroke-width="3" fill="none" stroke-linecap="round"/>`},
+  yesil:{c:'#5cbf2a',name:'Yeşil armut',art:c=>`<path d="M50 20q2-10 8-12" stroke="#6b3f1d" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M50 18c9 0 13 8 13 18 0 10 9 14 15 27 8 19-5 33-28 33S14 82 22 63c6-13 15-17 15-27 0-10 4-18 13-18z" fill="${c}"/>${shine}${face(50,66)}`},
+  turuncu:{c:'#ff8c1a',name:'Turuncu portakal',art:c=>`<circle cx="50" cy="54" r="42" fill="${c}"/><path d="M50 14q8-10 20-6q-6 10-20 6z" fill="#38b000"/><g fill="#d96a00" opacity=".5"><circle cx="70" cy="40" r="2"/><circle cx="76" cy="62" r="2"/><circle cx="26" cy="70" r="2"/></g>${shine}${face(50,58)}`},
+  mor:{c:'#9b4dca',name:'Mor üzüm',art:c=>`<path d="M50 14q4-8 12-8" stroke="#6b3f1d" stroke-width="5" fill="none" stroke-linecap="round"/><g fill="${c}" stroke="#7a2fa8" stroke-width="2">${[[34,26],[50,24],[66,26],[26,42],[42,42],[58,42],[74,42],[34,58],[50,58],[66,58],[42,74],[58,74],[50,89]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="10"/>`).join('')}</g><g fill="#fff" opacity=".45">${[[31,23],[47,21],[39,39],[47,55]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3"/>`).join('')}</g>`}
+};
+const COLOR_ROUNDS=[['kirmizi','sari'],['kirmizi','sari','mavi'],['yesil','turuncu','kirmizi'],['mor','sari','mavi'],null];
+const basketSVG=c=>`<svg viewBox="0 0 120 100"><path d="M26 38Q60-4 94 38" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round"/><path d="M8 40h104l-12 52q-2 6-8 6H28q-6 0-8-6z" fill="${c}"/><path d="M14 58h92M18 74h84M34 44l6 52M60 44v52M86 44l-6 52" stroke="#fff" stroke-width="3" opacity=".3"/><rect x="3" y="32" width="114" height="14" rx="7" fill="${c}" stroke="rgba(0,0,0,.2)" stroke-width="3"/></svg>`;
+function buildColors(){const keys=COLOR_ROUNDS[G.round]||shuffle(Object.keys(CL)).slice(0,4);
+  G.targets=keys.map(k=>{const el=document.createElement('div');el.className='hole';el.innerHTML=basketSVG(CL[k].c);stage.appendChild(el);return{el,k}});
+  G.slots=derange(keys.length);
+  G.items=keys.map((k,i)=>{const el=document.createElement('div');el.className='item';el.innerHTML=`<div class="inner"><svg viewBox="0 0 100 100">${CL[k].art(CL[k].c)}</svg></div>`;
+    el.style.setProperty('--rot',rnd(-12,12).toFixed(0)+'deg');stage.appendChild(el);
+    const it={id:'c'+i,el,name:CL[k].name,target:G.targets[i],jx:rnd(-.08,.08),jy:rnd(-.08,.08)};draggable(it);return it})}
+function layoutColors(){const{A,B}=regions(),n=G.items.length,gA=grid(n,A),gB=grid(n,B);
+  const s=Math.max(110,Math.min(200,Math.min(gA.s,gB.s)*.6)),bw=s*1.5,bh=s*1.25;
+  G.targets.forEach((t,i)=>{const c=gA.cells[i];box(t.el,c.x-bw/2,c.y-bh/2+s*.25,bw,bh);t.x=c.x;t.y=c.y});
+  G.items.forEach((it,i)=>{const c=gB.cells[G.slots[i]];it.w=it.h=s;it.reach=s*1.05;it.hx=c.x+it.jx*gB.s;it.hy=c.y+it.jy*gB.s;
+    if(it.pid!=null)return;if(it.placed){it.cx=it.target.x;it.cy=it.target.y}else{it.cx=it.hx;it.cy=it.hy}put(it)})}
+
+/* ---------- hayvan sesleri: kim bu? ---------- */
+function buildSounds(){const n=[2,2,3,3,3][G.round]||3;let pool=shuffle(ANIMALS).slice(0,n);
+  let ask=pick(pool);if(ask===G.lastAsk)ask=pool.find(a=>a!==ask);G.ask=G.lastAsk=ask;
+  G.items=pool.map(an=>{const el=document.createElement('button');el.className='atile';el.setAttribute('aria-label',an.name);
+    el.innerHTML=`<svg viewBox="0 0 300 300">${an.art}</svg>`;stage.appendChild(el);
+    el.addEventListener('pointerdown',e=>{e.preventDefault();A();tapAnimal(an,el)});return{an,el}})}
+function layoutSounds(){const W=innerWidth,H=innerHeight,pad=Math.max(16,Math.min(W,H)*.03),g=grid(G.items.length,{x:pad,y:100,w:W-pad*2,h:H-100-pad}),s=Math.min(g.s*.84,440);
+  G.items.forEach((t,i)=>box(t.el,g.cells[i].x-s/2,g.cells[i].y-s/2,s,s))}
+function askSound(){const an=G.ask;an.snd();later(()=>talk(`${an.cry} ${an.name} nerede?`),900)}
+function tapAnimal(an,el){if(G.busy)return;armIdle();
+  if(an===G.ask){G.busy=true;clearTimeout(G.idle);el.classList.add('right');el.querySelector('svg').classList.add('live');
+    const r=el.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,40);sfx.snap();an.snd();
+    later(()=>talk(`${pick(['Evet!','Aferin!','Bravo!'])} Bu bir ${an.name.toLocaleLowerCase('tr')}! ${an.cry}`),700);
+    later(()=>{G.round++;G.round>=5?party():startRound()},3800)}
+  else{el.classList.remove('wig');void el.offsetWidth;el.classList.add('wig');talk(`Bu ${an.name.toLocaleLowerCase('tr')}. ${an.cry}`);
+    later(()=>{if(!G.busy)talk(`${G.ask.name} nerede?`)},2400)}}
+function soundsHint(){const t=G.items.find(i=>i.an===G.ask);if(!t)return;t.el.classList.remove('wig');void t.el.offsetWidth;t.el.classList.add('wig');askSound()}
 const PRAISE=['Aferin!','Süper!','Harika!','Bravo!','Çok güzel!','Oley!'];
 
 /* ---------- efekt tuvali ---------- */
@@ -308,6 +364,7 @@ function step(){cx.clearRect(0,0,innerWidth,innerHeight);parts=parts.filter(p=>p
 /* ---------- oyun durumu ---------- */
 const stage=$('stage');
 const G={game:null,round:0,items:[],targets:[],busy:false,token:0,animals:[],z:10,idle:0,fails:{}};
+const ORDER=['shapes','puzzle','colors','sounds'];
 const later=(fn,ms)=>{const t=G.token;setTimeout(()=>{if(t===G.token)fn()},ms)};
 let wl=null;
 async function wake(){try{if(navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null)}}catch(e){}}
@@ -354,7 +411,7 @@ function showHint(it){it=it||G.items.find(i=>!i.placed&&i.pid==null);if(!it||G.b
   const fx=44,fy=12,o=(x,y)=>`translate(${x-fx}px,${y-fy}px)`;
   handAnim=hand.animate([{opacity:0,transform:o(it.cx,it.cy)},{opacity:1,transform:o(it.cx,it.cy),offset:.15},{opacity:1,transform:o(it.target.x,it.target.y),offset:.75},{opacity:0,transform:o(it.target.x,it.target.y)}],{duration:1800,iterations:2,easing:'ease-in-out'})}
 function hideHint(){if(handAnim){handAnim.cancel();handAnim=null}}
-function armIdle(){clearTimeout(G.idle);const t=G.token;G.idle=setTimeout(()=>{if(t!==G.token||G.busy)return;showHint();armIdle()},8000)}
+function armIdle(){clearTimeout(G.idle);const t=G.token;G.idle=setTimeout(()=>{if(t!==G.token||G.busy)return;G.game==='sounds'?soundsHint():showHint();armIdle()},8000)}
 
 /* ---------- şekil kutusu ---------- */
 function buildShapes(){const keys=SHAPE_ROUNDS[G.round]||shuffle(Object.keys(SH)).slice(0,4);const cols=shuffle(COLORS);
@@ -390,24 +447,26 @@ function layoutPuzzle(){const{A,B}=regions(),[c,r]=G.cut,gap=.07;
     if(it.pid!=null)return;if(it.placed){it.cx=it.target.x;it.cy=it.target.y}else{it.cx=it.hx;it.cy=it.hy}put(it)})}
 
 /* ---------- akış ---------- */
-function layout(){fitFx();if($('play').classList.contains('hidden')||!G.items.length)return;(G.game==='shapes'?layoutShapes:layoutPuzzle)()}
+function layout(){fitFx();if($('play').classList.contains('hidden')||!G.items.length)return;({shapes:layoutShapes,puzzle:layoutPuzzle,colors:layoutColors,sounds:layoutSounds})[G.game]()}
 addEventListener('resize',()=>{layout();hideHint()});
 function clearStage(){hideHint();stage.innerHTML='';G.items=[];G.targets=[];G.fails={}}
 function startGame(g){G.token++;G.game=g;G.round=0;if(g==='puzzle')G.animals=shuffle(ANIMALS);document.body.className=g;
   $('home').classList.add('hidden');$('play').classList.remove('hidden');$('party').classList.add('hidden');startRound()}
-function startRound(){clearStage();$('party').classList.add('hidden');G.busy=false;(G.game==='shapes'?buildShapes:buildPuzzle)();layout();
-  talk(G.game==='shapes'?(G.round?pick(['Hadi, şekilleri yerleştir!','Bu şekiller nereye gider?','Şekilleri deliklerine koy!']):'Şekilleri deliklerine yerleştir!')
-    :(G.round?pick(['Bir resim daha! Parçaları yerleştir.','Bu kim acaba? Resmi tamamla!']):'Resmi tamamla! Parçaları yerine koy.'));
+function startRound(){clearStage();$('party').classList.add('hidden');G.busy=false;({shapes:buildShapes,puzzle:buildPuzzle,colors:buildColors,sounds:buildSounds})[G.game]();layout();
+  const P={shapes:G.round?pick(['Hadi, şekilleri yerleştir!','Bu şekiller nereye gider?','Şekilleri deliklerine koy!']):'Şekilleri deliklerine yerleştir!',
+    puzzle:G.round?pick(['Bir resim daha! Parçaları yerleştir.','Bu kim acaba? Resmi tamamla!']):'Resmi tamamla! Parçaları yerine koy.',
+    colors:G.round?pick(['Hadi, meyveleri sepetlere koy!','Her meyve kendi rengine!']):'Meyveleri aynı renk sepete koy!'};
+  if(G.game==='sounds')later(askSound,300);else talk(P[G.game]);
   armIdle()}
 function roundDone(){G.busy=true;clearTimeout(G.idle);hideHint();let wait=2200;
   if(G.game==='puzzle'){const an=G.animal;
     later(()=>{const live=document.createElementNS('http://www.w3.org/2000/svg','svg');live.setAttribute('viewBox','0 0 300 300');live.setAttribute('class','live');live.innerHTML=an.art;
       G.boardEl.querySelectorAll('.slot,.ghost').forEach(e=>e.remove());G.boardEl.appendChild(live);G.items.forEach(i=>i.el.remove());
       G.boardEl.classList.add('done');sfx.win();rain(70);an.snd();later(()=>talk(an.say),900)},350);wait=4600}
-  else{sfx.win();rain(70);talk(pick(['Yaşasın! Hepsi yerinde!','Bravo! Hepsini yerleştirdin!','Süper! Kutu doldu!']))}
+  else{sfx.win();rain(70);talk(pick(G.game==='colors'?['Yaşasın! Hepsi sepette!','Bravo! Renkleri buldun!']:['Yaşasın! Hepsi yerinde!','Bravo! Hepsini yerleştirdin!','Süper! Kutu doldu!']))}
   later(()=>{G.round++;G.round>=5?party():startRound()},wait)}
 function party(){clearStage();G.busy=true;const p=$('party');p.innerHTML='';p.classList.remove('hidden');talk('Yaşasın! Balonları patlat!');sfx.win();rain(120);
-  let left=8;const next=()=>later(()=>{p.classList.add('hidden');startGame(G.game==='shapes'?'puzzle':'shapes')},900);
+  let left=8;const next=()=>later(()=>{p.classList.add('hidden');startGame(ORDER[(ORDER.indexOf(G.game)+1)%ORDER.length])},900);
   const gone=b=>{if(b.done)return;b.done=true;b.remove();if(--left===0)next()};
   for(let i=0;i<8;i++){const b=document.createElement('div'),col=COLORS[i%COLORS.length];b.className='balloon';
     b.innerHTML=`<svg viewBox="0 0 60 88"><path d="M30 62q-4 12 2 26" stroke="#888" stroke-width="1.5" fill="none"/><path d="M30 2C14 2 4 15 4 30c0 17 14 30 26 32 12-2 26-15 26-32C56 15 46 2 30 2z" fill="${col}"/><path d="M26 61h8l-4 5z" fill="${col}"/><ellipse cx="20" cy="18" rx="5" ry="9" fill="#fff" opacity=".45" transform="rotate(20 20 18)"/></svg>`;
@@ -436,6 +495,10 @@ function begin(g){A();wake();
   if(!history.state||!history.state.minik)history.pushState({minik:1},'');startGame(g)}
 $('goShapes').addEventListener('click',()=>begin('shapes'));
 $('goPuzzle').addEventListener('click',()=>begin('puzzle'));
+$('goColors').innerHTML=`<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#ffe3ee"/><g transform="translate(8 52) scale(.36)">${basketSVG(CL.kirmizi.c).replace(/<\/?svg[^>]*>/g,'')}</g><g transform="translate(52 52) scale(.36)">${basketSVG(CL.sari.c).replace(/<\/?svg[^>]*>/g,'')}</g><g transform="translate(14 8) scale(.36) rotate(-8 50 50)">${CL.kirmizi.art(CL.kirmizi.c)}</g><g transform="translate(56 10) scale(.36) rotate(10 50 50)">${CL.sari.art(CL.sari.c)}</g></svg>`;
+$('goSounds').innerHTML=`<svg viewBox="0 0 300 300">${ANIMALS[1].art}<g fill="none" stroke="#ff4d6d" stroke-width="9" stroke-linecap="round"><path d="M232 96q16 20 0 40"/><path d="M252 80q30 36 0 72"/></g></svg>`;
+$('goColors').addEventListener('click',()=>begin('colors'));
+$('goSounds').addEventListener('click',()=>begin('sounds'));
 
 /* ---------- kazara çıkışı zorlaştır ---------- */
 addEventListener('popstate',()=>{if(!$('play').classList.contains('hidden'))history.pushState({minik:1},'')});
