@@ -108,6 +108,20 @@ body.sounds{background:linear-gradient(#d4f5e2,#fff6d6)}
 #panel select{font:inherit;padding:10px;border-radius:12px;border:2px solid #cfd0e6;width:100%;margin:6px 0}
 .pbtn{background:#3a86ff;color:#fff;border-radius:14px;padding:12px 18px;font-weight:700;margin:8px 8px 0 0}
 .pbtn.gray{background:#e6e6f2;color:#2a2550}
+#panel .card{touch-action:pan-y;-webkit-overflow-scrolling:touch}
+#panel h3{margin:18px 0 4px;font-size:21px}
+.rgroup{margin:14px 0 4px;font-weight:700;color:#7b61ff}
+.rrow{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;background:#f3f3fa;margin:6px 0}
+.rrow.has{background:#e3f7e8}
+.rrow .rtxt{flex:1;font-size:17px}
+.rrow .rtxt::before{content:"○ ";color:#aaa}
+.rrow.has .rtxt::before{content:"✓ ";color:#2fae5b;font-weight:700}
+.rb{width:48px;height:48px;border-radius:50%;font-size:20px;font-weight:700;flex:none;background:#fff;box-shadow:0 2px 6px rgba(42,37,80,.15)}
+.rb.rec{background:#ff4d6d;color:#fff}
+.rb.on{animation:recblink 1s infinite;background:#d90429}
+@keyframes recblink{50%{opacity:.5}}
+.rb[disabled]{opacity:.25}
+#recBar{position:sticky;top:-26px;background:#fff;padding:8px 0;z-index:1;font-weight:700}
 </style>
 </head>
 <body>
@@ -147,6 +161,11 @@ body.sounds{background:linear-gradient(#d4f5e2,#fff6d6)}
       <li>Dört oyun var: şekil kutusu, hayvan yapbozu, renkler ve hayvan sesleri. Her oyun 5 tur sürer, sonra balon şenliği olur ve sıradaki oyuna geçilir.</li>
       <li>Bu yaşta kısa oturumlar en iyisi: 10–15 dakika, yanında siz olun ve hayvanların seslerini birlikte taklit edin.</li>
     </ul>
+    <h3>Kendi sesiniz</h3>
+    <p>Kırmızı düğmeye basın, cümleyi neşeyle söyleyin, bitince tekrar basın. Kayıt hemen size geri çalınır; beğenmezseniz yeniden kaydedin. Kaydı olan cümleleri oyun sizin sesinizle söyler, olmayanları cihazın sesiyle.</p>
+    <p style="color:#666;font-size:15px">Kayıtlar yalnızca bu cihazda, bu tarayıcıda saklanır; internete gönderilmez. Oyunu ana ekrana eklediyseniz kaydı oradan açarak yapın.</p>
+    <div id="recBar"></div>
+    <div id="recList"></div>
     <button class="pbtn gray" id="panelClose">Kapat</button>
   </div>
 </div>
@@ -169,9 +188,16 @@ function vScore(v){const n=v.name.toLowerCase();let x=0;
 function pickVoice(){const vs=trVoices(),want=localStorage.getItem(VKEY);
   if(want==='off')return'off';
   return vs.find(v=>v.name===want)||vs.sort((a,b)=>vScore(b)-vScore(a))[0]||null}
-function talk(t){try{const s=window.speechSynthesis;if(!s)return;const v=pickVoice();if(v==='off')return;s.cancel();
-  const u=new SpeechSynthesisUtterance(t);u.lang='tr-TR';u.rate=.9;u.pitch=1.15;if(v)u.voice=v;s.speak(u)}catch(e){}}
-function hush(){try{speechSynthesis.cancel()}catch(e){}}
+/* kayıtlı ses varsa onu çal, yoksa cihazın sesiyle söyle; parçalar sırayla */
+const CLIPS={};let sayTok=0,curSrc=null;
+function speak(t,done){try{const s=window.speechSynthesis,v=pickVoice();if(!s||v==='off'){done();return}
+  const u=new SpeechSynthesisUtterance(t);u.lang='tr-TR';u.rate=.9;u.pitch=1.15;if(v)u.voice=v;u.onend=u.onerror=done;s.speak(u)}catch(e){done()}}
+function playBuf(b,done){const a=A();if(!a){done();return}const s=a.createBufferSource();s.buffer=b;s.connect(a.destination);
+  s.onended=()=>{if(curSrc===s){curSrc=null;done()}};curSrc=s;s.start()}
+function talk(...parts){hush();const tok=++sayTok,segs=[];
+  parts.forEach(t=>{if(CLIPS[t])segs.push({b:CLIPS[t]});else if(segs.length&&segs[segs.length-1].t!=null)segs[segs.length-1].t+=' '+t;else segs.push({t})});
+  const next=i=>{if(tok!==sayTok||i>=segs.length)return;const g=segs[i],d=()=>next(i+1);g.b?playBuf(g.b,d):speak(g.t,d)};next(0)}
+function hush(){sayTok++;const c=curSrc;curSrc=null;try{c&&c.stop()}catch(e){}try{speechSynthesis.cancel()}catch(e){}}
 function voiceUI(){const vs=trVoices().sort((a,b)=>vScore(b)-vScore(a)),cur=pickVoice();
   $('voiceSel').innerHTML=vs.map(v=>`<option value="${v.name.replace(/"/g,'&quot;')}"${cur&&cur!=='off'&&cur.name===v.name?' selected':''}>${v.name}</option>`).join('')+`<option value="off"${cur==='off'?' selected':''}>Konuşma kapalı</option>`;
   $('voiceNote').textContent=vs.length?`Bu cihazda ${vs.length} Türkçe ses var; en doğal olan otomatik seçildi.`:'Bu cihazda Türkçe ses bulunamadı. Android: Ayarlar › Metin okuma › Google › Türkçe sesi indirin. iPad: Ayarlar › Erişilebilirlik › Seslendirilen İçerik › Sesler › Türkçe.'}
@@ -340,14 +366,15 @@ function buildSounds(){const n=[2,2,3,3,3][G.round]||3;let pool=shuffle(ANIMALS)
     el.addEventListener('pointerdown',e=>{e.preventDefault();A();tapAnimal(an,el)});return{an,el}})}
 function layoutSounds(){const W=innerWidth,H=innerHeight,pad=Math.max(16,Math.min(W,H)*.03),g=grid(G.items.length,{x:pad,y:100,w:W-pad*2,h:H-100-pad}),s=Math.min(g.s*.84,440);
   G.items.forEach((t,i)=>box(t.el,g.cells[i].x-s/2,g.cells[i].y-s/2,s,s))}
-function askSound(){const an=G.ask;an.snd();later(()=>talk(`${an.cry} ${an.name} nerede?`),900)}
+const askLine=an=>`${an.cry} ${an.name} nerede?`;
+function askSound(){const an=G.ask;an.snd();later(()=>talk(askLine(an)),900)}
 function tapAnimal(an,el){if(G.busy)return;armIdle();
   if(an===G.ask){G.busy=true;clearTimeout(G.idle);el.classList.add('right');el.querySelector('svg').classList.add('live');
     const r=el.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,40);sfx.snap();an.snd();
-    later(()=>talk(`${pick(['Evet!','Aferin!','Bravo!'])} Bu bir ${an.name.toLocaleLowerCase('tr')}! ${an.cry}`),700);
+    later(()=>talk(pick(LINES.yes),an.say),700);
     later(()=>{G.round++;G.round>=5?party():startRound()},3800)}
-  else{el.classList.remove('wig');void el.offsetWidth;el.classList.add('wig');talk(`Bu ${an.name.toLocaleLowerCase('tr')}. ${an.cry}`);
-    later(()=>{if(!G.busy)talk(`${G.ask.name} nerede?`)},2400)}}
+  else{el.classList.remove('wig');void el.offsetWidth;el.classList.add('wig');talk(an.say);
+    later(()=>{if(!G.busy)talk(askLine(G.ask))},2400)}}
 function soundsHint(){const t=G.items.find(i=>i.an===G.ask);if(!t)return;t.el.classList.remove('wig');void t.el.offsetWidth;t.el.classList.add('wig');askSound()}
 const PRAISE=['Aferin!','Süper!','Harika!','Bravo!','Çok güzel!','Oley!'];
 
@@ -453,19 +480,17 @@ function clearStage(){hideHint();stage.innerHTML='';G.items=[];G.targets=[];G.fa
 function startGame(g){G.token++;G.game=g;G.round=0;if(g==='puzzle')G.animals=shuffle(ANIMALS);document.body.className=g;
   $('home').classList.add('hidden');$('play').classList.remove('hidden');$('party').classList.add('hidden');startRound()}
 function startRound(){clearStage();$('party').classList.add('hidden');G.busy=false;({shapes:buildShapes,puzzle:buildPuzzle,colors:buildColors,sounds:buildSounds})[G.game]();layout();
-  const P={shapes:G.round?pick(['Hadi, şekilleri yerleştir!','Bu şekiller nereye gider?','Şekilleri deliklerine koy!']):'Şekilleri deliklerine yerleştir!',
-    puzzle:G.round?pick(['Bir resim daha! Parçaları yerleştir.','Bu kim acaba? Resmi tamamla!']):'Resmi tamamla! Parçaları yerine koy.',
-    colors:G.round?pick(['Hadi, meyveleri sepetlere koy!','Her meyve kendi rengine!']):'Meyveleri aynı renk sepete koy!'};
-  if(G.game==='sounds')later(askSound,300);else talk(P[G.game]);
+  const P=G.round?pick(LINES[G.game+'N']||['']):LINES[G.game+'0'];
+  if(G.game==='sounds')later(askSound,300);else talk(P);
   armIdle()}
 function roundDone(){G.busy=true;clearTimeout(G.idle);hideHint();let wait=2200;
   if(G.game==='puzzle'){const an=G.animal;
     later(()=>{const live=document.createElementNS('http://www.w3.org/2000/svg','svg');live.setAttribute('viewBox','0 0 300 300');live.setAttribute('class','live');live.innerHTML=an.art;
       G.boardEl.querySelectorAll('.slot,.ghost').forEach(e=>e.remove());G.boardEl.appendChild(live);G.items.forEach(i=>i.el.remove());
       G.boardEl.classList.add('done');sfx.win();rain(70);an.snd();later(()=>talk(an.say),900)},350);wait=4600}
-  else{sfx.win();rain(70);talk(pick(G.game==='colors'?['Yaşasın! Hepsi sepette!','Bravo! Renkleri buldun!']:['Yaşasın! Hepsi yerinde!','Bravo! Hepsini yerleştirdin!','Süper! Kutu doldu!']))}
+  else{sfx.win();rain(70);talk(pick(G.game==='colors'?LINES.doneColors:LINES.doneShapes))}
   later(()=>{G.round++;G.round>=5?party():startRound()},wait)}
-function party(){clearStage();G.busy=true;const p=$('party');p.innerHTML='';p.classList.remove('hidden');talk('Yaşasın! Balonları patlat!');sfx.win();rain(120);
+function party(){clearStage();G.busy=true;const p=$('party');p.innerHTML='';p.classList.remove('hidden');talk(LINES.party);sfx.win();rain(120);
   let left=8;const next=()=>later(()=>{p.classList.add('hidden');startGame(ORDER[(ORDER.indexOf(G.game)+1)%ORDER.length])},900);
   const gone=b=>{if(b.done)return;b.done=true;b.remove();if(--left===0)next()};
   for(let i=0;i<8;i++){const b=document.createElement('div'),col=COLORS[i%COLORS.length];b.className='balloon';
@@ -480,10 +505,10 @@ function holdButton(el,ms,fn){let t=null;const clear=()=>{clearTimeout(t);t=null
   el.addEventListener('pointerdown',e=>{e.preventDefault();clear();el.classList.add('holding');t=setTimeout(()=>{clear();fn()},ms)});
   ['pointerup','pointercancel','pointerleave'].forEach(n=>el.addEventListener(n,clear))}
 holdButton($('homeBtn'),1500,goHome);
-holdButton($('gear'),1500,()=>{voiceUI();$('panel').classList.remove('hidden')});
-$('panelClose').addEventListener('click',()=>$('panel').classList.add('hidden'));
+holdButton($('gear'),1500,()=>{voiceUI();renderRec();$('panel').classList.remove('hidden')});
+$('panelClose').addEventListener('click',()=>{stopRec();micOff();hush();$('panel').classList.add('hidden')});
 $('voiceSel').addEventListener('change',e=>{localStorage.setItem(VKEY,e.target.value)});
-$('voiceTry').addEventListener('click',()=>{A();talk('Merhaba! Hadi birlikte oynayalım. Miyav!')});
+$('voiceTry').addEventListener('click',()=>{A();talk(LINES.hello)});
 
 /* ---------- ana ekran ---------- */
 $('goShapes').innerHTML=`<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#fff4c9"/><rect x="8" y="46" width="84" height="46" rx="12" fill="#7b61ff"/>
@@ -506,6 +531,68 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('touchmove',e=>{if(!e.target.closest('#panel'))e.preventDefault()},{passive:false});
 document.addEventListener('dblclick',e=>e.preventDefault());
+/* ---------- cümleler ---------- */
+const LINES={
+  shapes0:'Şekilleri deliklerine yerleştir!',shapesN:['Hadi, şekilleri yerleştir!','Bu şekiller nereye gider?','Şekilleri deliklerine koy!'],
+  puzzle0:'Resmi tamamla! Parçaları yerine koy.',puzzleN:['Bir resim daha! Parçaları yerleştir.','Bu kim acaba? Resmi tamamla!'],
+  colors0:'Meyveleri aynı renk sepete koy!',colorsN:['Hadi, meyveleri sepetlere koy!','Her meyve kendi rengine!'],
+  doneShapes:['Yaşasın! Hepsi yerinde!','Bravo! Hepsini yerleştirdin!','Süper! Kutu doldu!'],doneColors:['Yaşasın! Hepsi sepette!','Bravo! Renkleri buldun!'],
+  party:'Yaşasın! Balonları patlat!',yes:['Evet!','Aferin!','Bravo!'],hello:'Merhaba! Hadi birlikte oynayalım.'};
+const GROUPS=[
+  ['Oyun başlarken',[LINES.hello,LINES.shapes0,...LINES.shapesN,LINES.puzzle0,...LINES.puzzleN,LINES.colors0,...LINES.colorsN]],
+  ['Şekiller',Object.values(SH).map(x=>x.name)],
+  ['Meyveler',Object.values(CL).map(x=>x.name)],
+  ['Hayvanlar',ANIMALS.flatMap(a=>[askLine(a),a.say])],
+  ['Övgüler',[...new Set([...PRAISE,...LINES.yes])]],
+  ['Tur sonu',[...LINES.doneShapes,...LINES.doneColors,LINES.party]]];
+const ALL_LINES=GROUPS.flatMap(g=>g[1]);
+
+/* ---------- kayıtlar: IndexedDB'de, yalnızca bu cihazda ---------- */
+const DB={db:null,
+  open(){return new Promise((res,rej)=>{const r=indexedDB.open('minikOyunlar',1);r.onupgradeneeded=()=>r.result.createObjectStore('clips');r.onsuccess=()=>res(DB.db=r.result);r.onerror=()=>rej(r.error)})},
+  st(m){return DB.db.transaction('clips',m).objectStore('clips')},
+  all(){return new Promise(res=>{const out={},c=DB.st('readonly').openCursor();c.onsuccess=()=>{const k=c.result;if(k){out[k.key]=k.value;k.continue()}else res(out)};c.onerror=()=>res(out)})},
+  put(k,v){return new Promise(res=>{const r=DB.st('readwrite').put(v,k);r.onsuccess=r.onerror=()=>res()})},
+  del(k){return new Promise(res=>{const r=DB.st('readwrite').delete(k);r.onsuccess=r.onerror=()=>res()})}};
+const decode=buf=>new Promise((res,rej)=>{const a=A();if(!a)return rej();a.decodeAudioData(buf.slice(0),res,rej)});
+(async()=>{try{await DB.open();const m=await DB.all();for(const k in m){try{CLIPS[k]=await decode(m[k])}catch(e){}}}catch(e){}
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}})();
+
+/* sessizliği kırp, sesi eşitle, WAV yap */
+function toWav(ab){const sr=ab.sampleRate,n=ab.length,x=new Float32Array(n);
+  for(let c=0;c<ab.numberOfChannels;c++){const d=ab.getChannelData(c);for(let i=0;i<n;i++)x[i]+=d[i]/ab.numberOfChannels}
+  let peak=0;for(let i=0;i<n;i++)peak=Math.max(peak,Math.abs(x[i]));if(peak<.01)return null;
+  const thr=Math.max(.02,peak*.08);let a=0,b=n-1;while(a<n&&Math.abs(x[a])<thr)a++;while(b>a&&Math.abs(x[b])<thr)b--;
+  a=Math.max(0,a-Math.round(sr*.06));b=Math.min(n-1,b+Math.round(sr*.18));
+  const len=b-a+1,g=Math.min(6,.9/peak),f=Math.round(sr*.01),out=new DataView(new ArrayBuffer(44+len*2));
+  const w=(o,t)=>{for(let i=0;i<t.length;i++)out.setUint8(o+i,t.charCodeAt(i))};
+  w(0,'RIFF');out.setUint32(4,36+len*2,true);w(8,'WAVEfmt ');out.setUint32(16,16,true);out.setUint16(20,1,true);out.setUint16(22,1,true);
+  out.setUint32(24,sr,true);out.setUint32(28,sr*2,true);out.setUint16(32,2,true);out.setUint16(34,16,true);w(36,'data');out.setUint32(40,len*2,true);
+  for(let i=0;i<len;i++){let v=x[a+i]*g;if(i<f)v*=i/f;if(len-i<f)v*=(len-i)/f;v=Math.max(-1,Math.min(1,v));out.setInt16(44+i*2,v<0?v*32768:v*32767,true)}
+  return out.buffer}
+
+let mic=null,rec=null;
+async function micOn(){if(mic&&mic.active)return mic;mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});return mic}
+function micOff(){try{mic&&mic.getTracks().forEach(t=>t.stop())}catch(e){}mic=null}
+async function startRec(text){if(rec){const same=rec.text===text;stopRec();if(same)return}
+  hush();A();let stream;try{stream=await micOn()}catch(e){alert('Mikrofona izin verilmedi. Tarayıcı ayarlarından bu site için mikrofona izin verin.');return}
+  if(!window.MediaRecorder){alert('Bu tarayıcı ses kaydını desteklemiyor.');return}
+  const mr=new MediaRecorder(stream),chunks=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  mr.onstop=async()=>{try{const blob=new Blob(chunks,{type:mr.mimeType||'audio/mp4'}),ab=await decode(await blob.arrayBuffer()),wav=toWav(ab);
+      if(!wav){alert('Ses duyulmadı, lütfen biraz daha yüksek sesle tekrar deneyin.');renderRec();return}
+      await DB.put(text,wav);CLIPS[text]=await decode(wav);renderRec();talk(text)}catch(e){alert('Kayıt kaydedilemedi, lütfen tekrar deneyin.');renderRec()}};
+  rec={mr,text,t:setTimeout(stopRec,8000)};mr.start();renderRec()}
+function stopRec(){if(!rec)return;clearTimeout(rec.t);try{rec.mr.state!=='inactive'&&rec.mr.stop()}catch(e){}rec=null;renderRec()}
+function renderRec(){const done=ALL_LINES.filter(t=>CLIPS[t]).length;
+  $('recBar').textContent=`${done} / ${ALL_LINES.length} cümle kaydedildi`+(rec?' · kayıt sürüyor…':'');
+  const esc=t=>t.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+  $('recList').innerHTML=GROUPS.map(([h,ls])=>`<div class="rgroup">${h}</div>`+ls.map(t=>{const has=!!CLIPS[t],on=rec&&rec.text===t;
+    return `<div class="rrow${has?' has':''}" data-t="${esc(t)}"><span class="rtxt">${esc(t)}</span><button class="rb rec${on?' on':''}" data-a="rec" aria-label="Kaydet">${on?'■':'●'}</button><button class="rb" data-a="play" aria-label="Dinle">▶</button><button class="rb" data-a="del" aria-label="Sil"${has?'':' disabled'}>✕</button></div>`}).join('')).join('')}
+$('recList').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const t=b.closest('.rrow').dataset.t;A();
+  if(b.dataset.a==='rec')startRec(t);
+  else if(b.dataset.a==='play'){stopRec();talk(t)}
+  else if(b.dataset.a==='del'&&confirm('Bu kayıt silinsin mi?')){await DB.del(t);delete CLIPS[t];renderRec()}});
+
 fitFx();
 </script>
 </body>
