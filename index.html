@@ -29,7 +29,7 @@ svg{display:block}
 body.colors{background:linear-gradient(#ffe3ee,#fff4c9)}
 body.sounds{background:linear-gradient(#d4f5e2,#fff6d6)}
 #home{position:fixed;inset:0;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:3vmin;padding:3vmin;--ts:min(calc((100vw - 20vmin)/5),calc((100vh - 10vmin)/2),260px)}
-@media (orientation:portrait){#home{--ts:min(calc((100vw - 14vmin)/3),calc((100vh - 14vmin)/3),280px)}}
+@media (orientation:portrait){#home{--ts:min(calc((100vw - 14vmin)/3),calc((100vh - 20vmin)/4),280px)}}
 .tile{width:var(--ts);aspect-ratio:1;min-width:120px;border-radius:40px;background:#fff;box-shadow:0 12px 0 rgba(42,37,80,.15),0 16px 36px rgba(42,37,80,.18);padding:16px;transition:transform .15s}
 .tile.t3{animation:float 3s ease-in-out .75s infinite}
 .tile.t4{animation:float 3s ease-in-out 2.25s infinite}
@@ -171,6 +171,21 @@ body.memory{background:linear-gradient(#ffe9d6,#e8e3ff)}
 .rb{width:48px;height:48px;border-radius:50%;font-size:20px;font-weight:700;flex:none;background:#fff;box-shadow:0 2px 6px rgba(42,37,80,.15)}
 .rb.rec{background:#ff4d6d;color:#fff}
 .rb.on{animation:recblink 1s infinite;background:#d90429}
+/* kuzuyu yemine götür */
+body.path{background:linear-gradient(#d9f3ff,#eafbd9)}
+.ptile{position:absolute;border-radius:28%;background:#f3e2bf;box-shadow:inset 0 -8px 0 #dcc597;z-index:2}
+.pfood{position:absolute;z-index:3;pointer-events:none}
+.pfood.eat{animation:eat .5s 3}
+@keyframes eat{50%{transform:scale(.8)}}
+.plamb{position:absolute;z-index:6;transition:left .5s cubic-bezier(.4,0,.3,1);touch-action:none}
+.plamb svg{width:100%;height:100%;transform:scaleX(-1)}
+.plamb.go svg{animation:phop .5s ease-out}
+@keyframes phop{50%{transform:scaleX(-1) translateY(-22%)}}
+.parrow{position:absolute;z-index:7;border-radius:50%;background:#38b000;box-shadow:0 10px 0 #2a8000,0 14px 30px rgba(42,37,80,.25);touch-action:none}
+.parrow:active,.parrow.press{transform:translateY(6px);box-shadow:0 4px 0 #2a8000}
+.parrow svg{width:100%;height:100%}
+.parrow.wig{animation:pulse .6s 3}
+.parrow.off{opacity:.35;pointer-events:none}
 @keyframes recblink{50%{opacity:.5}}
 .rb[disabled]{opacity:.25}
 #recBar{position:sticky;top:-26px;background:#fff;padding:8px 0;z-index:1;font-weight:700}
@@ -188,6 +203,7 @@ body.memory{background:linear-gradient(#ffe9d6,#e8e3ff)}
   <button class="tile t3" id="goMom" aria-label="Anne ve yavrusu"></button>
   <button class="tile t4" id="goBirds" aria-label="Kuşları yuvaya koy"></button>
   <button class="tile t1" id="goMemory" aria-label="Eşini bul"></button>
+  <button class="tile t2" id="goPath" aria-label="Kuzuyu yemine götür"></button>
   <button class="hold" id="gear" aria-label="Ebeveyn ayarları (basılı tutun)">
     <svg class="ring" viewBox="0 0 76 76"><circle cx="38" cy="38" r="34"/></svg>
     <svg class="face" viewBox="0 0 24 24"><path fill="#2a2550" d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1L15 3.5h-4L10.6 6a7 7 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7 7 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
@@ -215,7 +231,7 @@ body.memory{background:linear-gradient(#ffe9d6,#e8e3ff)}
     <button class="pbtn" id="voiceTry">Sesi dene</button>
     <ul>
       <li>Oyundan çıkmak için sol üstteki <b>ev</b> düğmesine 1,5 saniye basılı tutun.</li>
-      <li>Dokuz oyun var: şekil kutusu, hayvan yapbozu, renkler, hayvan sesleri, sayalım, Allah'ın yarattığı güzellikler, anne ile yavrusu, kuşları yuvaya koy ve eşini bul. Her oyun 5 tur sürer (güzellikler 2 sahne), sonra balon şenliği olur ve sıradaki oyuna geçilir.</li>
+      <li>On oyun var: şekil kutusu, hayvan yapbozu, renkler, hayvan sesleri, sayalım, Allah'ın yarattığı güzellikler, anne ile yavrusu, kuşları yuvaya koy, eşini bul ve kuzuyu yemine götür (kodlamanın ilk adımı: oka bas, kuzu bir adım gider). Her oyun 5 tur sürer (güzellikler 2 sahne), sonra balon şenliği olur ve sıradaki oyuna geçilir.</li>
       <li>Bu yaşta kısa oturumlar en iyisi: 10–15 dakika, yanında siz olun ve hayvanların seslerini birlikte taklit edin.</li>
     </ul>
     <h3>Kendi sesiniz</h3>
@@ -523,6 +539,40 @@ function layoutMom(){const{A,B}=regions(),n=G.items.length,gA=grid(n,A),gB=grid(
   G.items.forEach((it,i)=>{const c=gB.cells[G.slots[i]],z=sz(it.big);it.w=z.iw;it.h=z.ih;it.reach=Math.max(120,z.ih*.85);it.hx=c.x+it.jx*gB.s;it.hy=c.y+it.jy*gB.s;
     if(it.pid!=null)return;if(it.placed){it.cx=it.target.x;it.cy=it.target.y}else{it.cx=it.hx;it.cy=it.hy}put(it)})}
 
+/* ---------- kuzuyu yemine götür (kodlamanın ilk adımı: bas, bir adım git) ---------- */
+const PATH_ROUNDS=[2,3,3,4,5];
+const GRASS=`<svg viewBox="0 0 100 100"><ellipse cx="50" cy="84" rx="44" ry="12" fill="#5cbf2a"/>
+ <g fill="#38b000">${[[14,86,8,30],[24,86,20,16],[34,86,30,8],[46,86,44,4],[58,86,60,6],[68,86,74,12],[80,86,88,26],[30,86,22,40],[70,86,80,42]].map(([x,y,tx,ty])=>`<path d="M${x-5} ${y}Q${x} ${ty+20} ${tx} ${ty}Q${x+3} ${ty+22} ${x+6} ${y}Z"/>`).join('')}</g>
+ <g>${[[26,52],[52,40],[74,56]].map(([x,y])=>`<g transform="translate(${x} ${y})">${[0,72,144,216,288].map(a=>`<ellipse rx="4" ry="8" cy="-7" fill="#fff" transform="rotate(${a})"/>`).join('')}<circle r="4.5" fill="#ffd23f"/></g>`).join('')}</g></svg>`;
+const ARROW='<svg viewBox="0 0 100 100"><path d="M30 50H66M52 32l20 18-20 18" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function buildPath(){const N=PATH_ROUNDS[G.round]||5;G.steps=N;G.pos=0;G.moving=false;stage.style.background='';
+  G.tiles=[...Array(N+1)].map(()=>{const el=document.createElement('div');el.className='ptile';stage.appendChild(el);return el});
+  G.food=document.createElement('div');G.food.className='pfood';G.food.innerHTML=GRASS;stage.appendChild(G.food);
+  const kuzu=ANIMALS.find(a=>a.k==='kuzu');G.kuzu=kuzu;
+  const lamb=document.createElement('div');lamb.className='plamb';lamb.innerHTML=`<svg viewBox="0 0 300 300">${bodyArt(kuzu)}</svg>`;stage.appendChild(lamb);
+  lamb.addEventListener('pointerdown',e=>{e.preventDefault();A();if(!G.moving)kuzu.snd()});
+  const btn=document.createElement('button');btn.className='parrow';btn.setAttribute('aria-label','İleri');btn.innerHTML=ARROW;stage.appendChild(btn);G.arrow=btn;
+  btn.addEventListener('pointerdown',e=>{e.preventDefault();A();pathStep()});
+  G.items=[{el:lamb}]}
+function layoutPath(){const W=innerWidth,H=innerHeight,N=G.steps,pad=Math.max(16,Math.min(W,H)*.04);
+  const t=Math.max(90,Math.min(200,(W-pad*2)/(N+1)*.9,(H-100)*.32)),gap=Math.min(t*.12,(W-pad*2-t*(N+1))/N),tot=t*(N+1)+gap*N,x0=(W-tot)/2;
+  const cy=100+(H-100)*(W>=H?.36:.4);G.tileX=i=>x0+i*(t+gap)+t/2;G.tileS=t;G.pathY=cy;
+  G.tiles.forEach((el,i)=>box(el,G.tileX(i)-t/2,cy-t*.32,t,t*.64));
+  const f=t*.95;box(G.food,G.tileX(N)-f/2,cy-f*.72,f,f);
+  placeLamb();
+  const b=Math.max(140,Math.min(220,Math.min(W,H)*.22));box(G.arrow,W/2-b/2,Math.min(H-b-pad-10,cy+t*.75),b,b)}
+function placeLamb(){const t=G.tileS*1.4,el=G.items[0].el;box(el,G.tileX(G.pos)-t/2,G.pathY-t*.84,t,t)}
+function pathStep(){if(G.busy||G.moving)return;armIdle();hideHint();G.moving=true;G.pos++;
+  const el=G.items[0].el;el.classList.remove('go');void el.offsetWidth;el.classList.add('go');placeLamb();
+  tone(392*Math.pow(1.122,G.pos),0,.18,'triangle',.2);tone(392*Math.pow(1.122,G.pos)*1.5,.12,.2,'sine',.1);
+  if(G.pos>=G.steps){G.busy=true;clearTimeout(G.idle);G.arrow.classList.add('off');
+    later(()=>{G.food.classList.add('eat');noise(0,.15,2500,.15);noise(.5,.15,2500,.15);noise(1,.15,2500,.15)},550);
+    later(()=>{G.kuzu.snd();talk(LINES.pathEnd);burst(G.tileX(G.steps),G.pathY,40)},1800);
+    later(()=>{sfx.win();rain(70)},3200);
+    later(()=>{G.round++;G.round>=nRounds()?party():startRound()},6200)}
+  else setTimeout(()=>{G.moving=false},520)}
+function pathHint(){if(!G.arrow)return;G.arrow.classList.remove('wig');void G.arrow.offsetWidth;G.arrow.classList.add('wig');if(G.hintN++%2===0)chirp(LINES.path0)}
+
 /* ---------- kuşları yuvaya koy ---------- */
 const BIRD_COL=['#ffd23f','#4cc9f0','#ff8fab','#90e050'];
 const birdSVG=c=>`<svg viewBox="0 0 100 100"><path d="M40 89l-4 8M45 90v8M55 90v8M60 89l4 8" stroke="#ff9a2e" stroke-width="3.5" stroke-linecap="round"/><path d="M48 26q-2-16 9-18q-3 9 1 16z" fill="${c}"/><ellipse cx="50" cy="58" rx="34" ry="33" fill="${c}"/><ellipse cx="74" cy="64" rx="11" ry="16" fill="#000" opacity=".1"/><ellipse cx="26" cy="64" rx="11" ry="16" fill="#000" opacity=".1"/><ellipse cx="36" cy="38" rx="8" ry="5" fill="#fff" opacity=".45" transform="rotate(-30 36 38)"/><circle cx="40" cy="50" r="5" fill="#2a2550"/><circle cx="60" cy="50" r="5" fill="#2a2550"/><circle cx="41.5" cy="48.5" r="1.7" fill="#fff"/><circle cx="61.5" cy="48.5" r="1.7" fill="#fff"/><path d="M43 58h14l-7 9z" fill="#ff9a2e"/><ellipse cx="32" cy="62" rx="5" ry="3" fill="#ff7aa8" opacity=".55"/><ellipse cx="68" cy="62" rx="5" ry="3" fill="#ff7aa8" opacity=".55"/></svg>`;
@@ -579,7 +629,7 @@ function step(){cx.clearRect(0,0,innerWidth,innerHeight);parts=parts.filter(p=>p
 /* ---------- oyun durumu ---------- */
 const stage=$('stage');
 const G={game:null,round:0,items:[],targets:[],busy:false,token:0,animals:[],z:10,idle:0,fails:{}};
-const ORDER=['shapes','puzzle','colors','sounds','count','nature','mom','birds','memory'];
+const ORDER=['shapes','puzzle','colors','sounds','count','nature','mom','birds','memory','path'];
 const later=(fn,ms)=>{const t=G.token;setTimeout(()=>{if(t===G.token)fn()},ms)};
 let wl=null;
 async function wake(){try{if(navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null)}}catch(e){}}
@@ -628,7 +678,7 @@ function showHint(it){it=it||G.items.find(i=>!i.placed&&i.pid==null);if(!it||G.b
   const fx=44,fy=12,o=(x,y)=>`translate(${x-fx}px,${y-fy}px)`;
   handAnim=hand.animate([{opacity:0,transform:o(it.cx,it.cy)},{opacity:1,transform:o(it.cx,it.cy),offset:.15},{opacity:1,transform:o(tg.x,tg.y),offset:.75},{opacity:0,transform:o(tg.x,tg.y)}],{duration:1800,iterations:2,easing:'ease-in-out'})}
 function hideHint(){if(handAnim){handAnim.cancel();handAnim=null}}
-function armIdle(){clearTimeout(G.idle);const t=G.token;G.idle=setTimeout(()=>{if(t!==G.token||G.busy)return;({sounds:soundsHint,count:countHint,birds:birdsHint,memory:memoryHint,nature:natureHint}[G.game]||showHint)();armIdle()},12000)}
+function armIdle(){clearTimeout(G.idle);const t=G.token;G.idle=setTimeout(()=>{if(t!==G.token||G.busy)return;({sounds:soundsHint,count:countHint,birds:birdsHint,memory:memoryHint,path:pathHint,nature:natureHint}[G.game]||showHint)();armIdle()},12000)}
 
 /* ---------- şekil kutusu ---------- */
 function buildShapes(){const keys=SHAPE_ROUNDS[G.round]||shuffle(Object.keys(SH)).slice(0,4);const cols=shuffle(COLORS);
@@ -664,12 +714,12 @@ function layoutPuzzle(){const{A,B}=regions(),[c,r]=G.cut,gap=.07;
     if(it.pid!=null)return;if(it.placed){it.cx=it.target.x;it.cy=it.target.y}else{it.cx=it.hx;it.cy=it.hy}put(it)})}
 
 /* ---------- akış ---------- */
-function layout(){fitFx();if($('play').classList.contains('hidden')||!G.items.length)return;({shapes:layoutShapes,puzzle:layoutPuzzle,colors:layoutColors,sounds:layoutSounds,count:layoutCount,nature:layoutNature,mom:layoutMom,birds:layoutBirds,memory:layoutMemory})[G.game]()}
+function layout(){fitFx();if($('play').classList.contains('hidden')||!G.items.length)return;({shapes:layoutShapes,puzzle:layoutPuzzle,colors:layoutColors,sounds:layoutSounds,count:layoutCount,nature:layoutNature,mom:layoutMom,birds:layoutBirds,memory:layoutMemory,path:layoutPath})[G.game]()}
 addEventListener('resize',()=>{layout();hideHint()});
 function clearStage(){hideHint();stage.innerHTML='';G.onPlace=null;stage.style.background='';G.items=[];G.targets=[];G.fails={}}
 function startGame(g){G.token++;G.game=g;G.round=0;if(g==='puzzle')G.animals=shuffle([CAMI,...shuffle(ANIMALS).slice(0,4)]);document.body.className=g;
   $('home').classList.add('hidden');$('play').classList.remove('hidden');$('party').classList.add('hidden');startRound()}
-function startRound(){clearStage();G.hintN=1;$('party').classList.add('hidden');G.busy=false;({shapes:buildShapes,puzzle:buildPuzzle,colors:buildColors,sounds:buildSounds,count:buildCount,nature:buildNature,mom:buildMom,birds:buildBirds,memory:buildMemory})[G.game]();layout();
+function startRound(){clearStage();G.hintN=1;$('party').classList.add('hidden');G.busy=false;({shapes:buildShapes,puzzle:buildPuzzle,colors:buildColors,sounds:buildSounds,count:buildCount,nature:buildNature,mom:buildMom,birds:buildBirds,memory:buildMemory,path:buildPath})[G.game]();layout();
   const P=G.game==='nature'?LINES[NATURE[G.round%2].line]:G.game==='birds'?LINES.birdsAsk[(BIRD_ROUNDS[G.round]||3)-1]:LINES[G.game+'0'];
   if(G.game==='sounds'){if(G.round){later(askSound,300)}else{talk(LINES.bism);later(askSound,1800)}}else if(G.round)talk(P);else talk(LINES.bism,P);
   armIdle()}
@@ -724,6 +774,11 @@ $('goBirds').innerHTML=`<svg viewBox="0 0 100 100"><rect width="100" height="100
 $('goMemory').innerHTML=`<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#ffe9d6"/><g transform="rotate(-8 30 52)"><rect x="8" y="26" width="42" height="52" rx="8" fill="#7b61ff"/><path d="${starPath(29,53,12)}" fill="#fff"/></g><g transform="rotate(8 70 52)"><rect x="50" y="26" width="42" height="52" rx="8" fill="#fff"/><svg x="52" y="30" width="38" height="44" viewBox="20 20 260 280">${ANIMALS[0].art}</svg></g></svg>`;
 $('goBirds').addEventListener('click',()=>begin('birds'));
 $('goMemory').addEventListener('click',()=>begin('memory'));
+$('goPath').innerHTML=`<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#eafbd9"/>${[0,1,2].map(i=>`<rect x="${6+i*31}" y="64" width="26" height="18" rx="7" fill="#f3e2bf"/>`).join('')}
+ <svg x="66" y="40" width="30" height="30" viewBox="0 0 100 100">${GRASS.replace(/<\/?svg[^>]*>/g,'')}</svg>
+ <svg x="-6" y="14" width="58" height="58" viewBox="0 0 300 300"><g transform="translate(300 0) scale(-1 1)">${bodyArt(ANIMALS.find(a=>a.k==='kuzu'))}</g></svg>
+ <circle cx="62" cy="22" r="14" fill="#38b000"/><path d="M55 22h12M63 16l6 6-6 6" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+$('goPath').addEventListener('click',()=>begin('path'));
 
 
 
@@ -736,7 +791,7 @@ document.addEventListener('dblclick',e=>e.preventDefault());
 /* ---------- cümleler ---------- */
 const LINES={
   shapes0:'Şekilleri yerine koy!',puzzle0:'Resmi tamamla!',colors0:'Meyveyi aynı renge koy!',
-  count0:'Hadi sayalım!',mom0:'Anneyi ve yavrusunu uyut!',memory0:'Eşini bul!',
+  count0:'Hadi sayalım!',mom0:'Anneyi ve yavrusunu uyut!',memory0:'Eşini bul!',path0:'Kuzu acıktı! Oka bas.',pathEnd:'Ham ham! Kuzu doydu.',
   doneShapes:['Yaşasın!','Hepsi yerinde!'],doneColors:['Yaşasın!','Hepsi sepette!'],doneMom:['Şşş, uyudular!'],doneMemory:['Hepsini buldun!'],
   party:'Balonları patlat!',party0:'Elhamdülillah!',bism:'Bismillah!',
   birdsAsk:['Bir kuş koy!','İki kuş koy!','Üç kuş koy!'],birdsRes:['Bir kuş!','İki kuş!','Üç kuş!'],
@@ -753,6 +808,7 @@ const GROUPS=[
   ['Tur sonu',[...LINES.doneShapes,...LINES.doneColors,LINES.party0,LINES.party]],
   ['Kuşlar',[...LINES.birdsAsk,...LINES.birdsRes]],
   ['Eşini bul',[...LINES.doneMemory]],
+  ['Kuzu yemine',[LINES.path0,LINES.pathEnd]],
   ].map(([h,ls])=>[h,ls]);
 {const seen=new Set();GROUPS.forEach(g=>{g[1]=g[1].filter(t=>!seen.has(t)&&seen.add(t))})}
 const ALL_LINES=GROUPS.flatMap(g=>g[1]);
