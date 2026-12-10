@@ -1,7 +1,7 @@
 // Minik Oyunlar: internetsiz oynamak için önbellek.
 // Önce internetten taze sürümü dener (güncellemeler kendiliğinden gelir),
 // bağlantı yoksa ya da 3 saniyede cevap gelmezse kayıtlı kopyayı açar.
-const CACHE='minik-oyunlar-v2';
+const CACHE='minik-oyunlar-v3';
 const CORE=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(async c=>{await c.addAll(CORE);
   try{const m=await(await fetch('ses/index.json')).json();await c.addAll(['ses/index.json',...Object.values(m).map(f=>'ses/'+f)])}catch(_){}}).then(()=>self.skipWaiting()));});
