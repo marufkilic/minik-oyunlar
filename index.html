@@ -263,6 +263,8 @@ function pickVoice(){const vs=trVoices(),want=localStorage.getItem(VKEY);
   return vs.find(v=>v.name===want)||vs.sort((a,b)=>vScore(b)-vScore(a))[0]||null}
 /* kayıtlı ses varsa onu çal, yoksa cihazın sesiyle söyle; parçalar sırayla */
 const CLIPS={};let sayTok=0,curSrc=null;
+/* hazır doğal kadın sesi (ses/ klasörü); kendi kaydın varsa o önce gelir */
+const VOICE={};const useEmel=()=>{const w=localStorage.getItem(VKEY);return !w||w==='emel'};
 function speak(t,done){try{const s=window.speechSynthesis,v=pickVoice();if(!s||v==='off'){done();return}
   const u=new SpeechSynthesisUtterance(t);u.lang='tr-TR';u.rate=.82;u.pitch=1.05;if(v)u.voice=v;u.onend=u.onerror=done;s.speak(u)}catch(e){done()}}
 function playBuf(b,done){const a=A();if(!a){done();return}const s=a.createBufferSource();s.buffer=b;s.connect(a.destination);
@@ -271,12 +273,12 @@ let talking=false;
 /* yumuşak söz: bir şey söylenirken araya girmez, sessizce atlanır */
 function chirp(...parts){if(!talking)talk(...parts)}
 function talk(...parts){hush();const tok=++sayTok,segs=[];talking=true;
-  parts.forEach(t=>{if(CLIPS[t])segs.push({b:CLIPS[t]});else if(segs.length&&segs[segs.length-1].t!=null)segs[segs.length-1].t+=' '+t;else segs.push({t})});
+  const em=useEmel();parts.forEach(t=>{const b=CLIPS[t]||(em&&VOICE[t]);if(b)segs.push({b});else if(segs.length&&segs[segs.length-1].t!=null)segs[segs.length-1].t+=' '+t;else segs.push({t})});
   const next=i=>{if(tok!==sayTok)return;if(i>=segs.length){talking=false;return}const g=segs[i],d=()=>setTimeout(()=>next(i+1),350);g.b?playBuf(g.b,d):speak(g.t,d)};next(0)}
 function hush(){sayTok++;talking=false;const c=curSrc;curSrc=null;try{c&&c.stop()}catch(e){}try{speechSynthesis.cancel()}catch(e){}}
 function voiceUI(){const vs=trVoices().sort((a,b)=>vScore(b)-vScore(a)),cur=pickVoice();
-  $('voiceSel').innerHTML=vs.map(v=>`<option value="${v.name.replace(/"/g,'&quot;')}"${cur&&cur!=='off'&&cur.name===v.name?' selected':''}>${v.name}</option>`).join('')+`<option value="off"${cur==='off'?' selected':''}>Konuşma kapalı</option>`;
-  $('voiceNote').textContent=vs.length?`Bu cihazda ${vs.length} Türkçe ses var; en doğal olan otomatik seçildi.`:'Bu cihazda Türkçe ses bulunamadı. Android: Ayarlar › Metin okuma › Google › Türkçe sesi indirin. iPad: Ayarlar › Erişilebilirlik › Seslendirilen İçerik › Sesler › Türkçe.'}
+  $('voiceSel').innerHTML=`<option value="emel"${useEmel()?' selected':''}>Emel (doğal kadın sesi, önerilen)</option>`+vs.map(v=>`<option value="${v.name.replace(/"/g,'&quot;')}"${!useEmel()&&cur&&cur!=='off'&&cur.name===v.name?' selected':''}>${v.name}</option>`).join('')+`<option value="off"${cur==='off'?' selected':''}>Konuşma kapalı</option>`;
+  $('voiceNote').textContent=vs.length?`Emel sesi oyunla birlikte gelir, internetsiz de çalışır. İsterseniz cihazın ${vs.length} Türkçe sesinden birini seçebilirsiniz.`:'Bu cihazda Türkçe ses bulunamadı. Android: Ayarlar › Metin okuma › Google › Türkçe sesi indirin. iPad: Ayarlar › Erişilebilirlik › Seslendirilen İçerik › Sesler › Türkçe.'}
 try{speechSynthesis.onvoiceschanged=()=>{if(!$('panel').classList.contains('hidden'))voiceUI()}}catch(e){}
 
 /* ---------- ses efektleri (WebAudio) ---------- */
@@ -820,7 +822,12 @@ const DB={db:null,
   all(){return new Promise(res=>{const out={},c=DB.st('readonly').openCursor();c.onsuccess=()=>{const k=c.result;if(k){out[k.key]=k.value;k.continue()}else res(out)};c.onerror=()=>res(out)})},
   put(k,v){return new Promise(res=>{const r=DB.st('readwrite').put(v,k);r.onsuccess=r.onerror=()=>res()})},
   del(k){return new Promise(res=>{const r=DB.st('readwrite').delete(k);r.onsuccess=r.onerror=()=>res()})}};
+/* hazır seslerin başındaki ve sonundaki sessizliği kes */
+function trimBuf(b){const d=b.getChannelData(0),th=.01;let i=0,j=d.length-1;while(i<j&&Math.abs(d[i])<th)i++;while(j>i&&Math.abs(d[j])<th)j--;
+  const pad=Math.round(b.sampleRate*.04);i=Math.max(0,i-pad);j=Math.min(d.length,j+pad*2);const a=A();if(!a||j-i<10)return b;
+  const o=a.createBuffer(1,j-i,b.sampleRate);o.getChannelData(0).set(d.subarray(i,j));return o}
 const decode=buf=>new Promise((res,rej)=>{const a=A();if(!a)return rej();a.decodeAudioData(buf.slice(0),res,rej)});
+(async()=>{try{const m=await(await fetch('ses/index.json')).json();await Promise.all(Object.entries(m).map(async([t,f])=>{try{VOICE[t]=trimBuf(await decode(await(await fetch('ses/'+f)).arrayBuffer()))}catch(e){}}))}catch(e){}})();
 (async()=>{try{await DB.open();const m=await DB.all();for(const k in m){try{CLIPS[k]=await decode(m[k])}catch(e){}}}catch(e){}
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}})();
 
